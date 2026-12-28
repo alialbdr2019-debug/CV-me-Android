@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'CV.me-Android.zip'
+      - '*.zip'
       - '.github/workflows/build.yml'
 
 jobs:
@@ -13,6 +13,7 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -23,18 +24,30 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Verify preinstalled Android SDK
+      - name: Verify Android SDK
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -la "$ANDROID_HOME"
-          test -d "$ANDROID_HOME/platforms/android-35" || { echo 'Android SDK platform 35 is not installed on this runner.'; exit 1; }
+          test -d "$ANDROID_HOME/platforms/android-35" || {
+            echo "Android SDK platform 35 is missing."
+            exit 1
+          }
 
-      - name: Extract Android project ZIP
+      - name: Find and extract Android project ZIP
         run: |
+          ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)"
+          if [ -z "$ZIP_FILE" ]; then
+            echo "No ZIP file found in the repository root."
+            exit 1
+          fi
+          echo "Using archive: $ZIP_FILE"
           mkdir -p extracted
-          unzip -o CV.me-Android.zip -d extracted
-          echo "Project files:"
-          find extracted -maxdepth 3 -type f | head -40
+          unzip -o "$ZIP_FILE" -d extracted
+          echo "Extracted project files:"
+          find extracted -maxdepth 4 -type f | head -60
+          if [ ! -f extracted/settings.gradle ] || [ ! -f extracted/app/build.gradle ]; then
+            echo "The ZIP does not contain an Android project at its root."
+            exit 1
+          fi
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -43,8 +56,7 @@ jobs:
 
       - name: Build Debug APK
         working-directory: extracted
-        run: |
-          gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
