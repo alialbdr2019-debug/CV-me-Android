@@ -34,7 +34,8 @@ jobs:
 
       - name: Find and extract Android project ZIP
         run: |
-          ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)"
+          ZIP_FILE="./CV.me-Android-Arabic-English-A4-v5.zip"
+          test -f "$ZIP_FILE" || { echo "Expected project ZIP not found: $ZIP_FILE"; exit 1; }
           if [ -z "$ZIP_FILE" ]; then
             echo "No ZIP file found in the repository root."
             exit 1
