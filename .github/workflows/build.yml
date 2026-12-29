@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'CV.me-Android-v8-Icons.zip'
+      - 'CV.me-Android-v9-Distinct-Templates.zip'
       - '.github/workflows/build.yml'
 
 jobs:
@@ -42,9 +42,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="$(find . -maxdepth 1 -type f -name 'CV.me-Android-v8-Icons.zip' -print -quit)"
+          ZIP_FILE="$(find . -maxdepth 1 -type f -name 'CV.me-Android-v9-Distinct-Templates.zip' -print -quit)"
           if [ -z "$ZIP_FILE" ]; then
-            echo 'CV.me-Android-v8-Icons.zip was not found in the repository root.'
+            echo 'CV.me-Android-v9-Distinct-Templates.zip was not found in the repository root.'
             exit 1
           fi
           mkdir -p extracted
@@ -73,6 +73,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: CV-me-v8-debug-apk
+          name: CV-me-v9-distinct-templates-debug-apk
           path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
