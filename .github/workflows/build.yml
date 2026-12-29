@@ -1,18 +1,17 @@
+
 name: Build CV.me Android APK
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'CV.me-Android-v10-Sidebar-Fix.zip'
+      - 'CV.me-Android-v11-PDF-Sidebar-Fix.zip'
       - '.github/workflows/build.yml'
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -23,56 +22,30 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Verify preinstalled Android SDK
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "Android SDK: $ANDROID_HOME"
-          test -d "$ANDROID_HOME/platforms/android-35" || {
-            echo 'Android platform 35 is not available on this runner.'
-            ls -la "$ANDROID_HOME/platforms" || true
-            exit 1
-          }
-          test -d "$ANDROID_HOME/build-tools" || {
-            echo 'Android build-tools are not available on this runner.'
-            exit 1
-          }
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Extract Android project ZIP
-        shell: bash
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extract project ZIP
         run: |
-          set -euo pipefail
-          ZIP_FILE="$(find . -maxdepth 1 -type f -name 'CV.me-Android-v10-Sidebar-Fix.zip' -print -quit)"
-          if [ -z "$ZIP_FILE" ]; then
-            echo 'CV.me-Android-v10-Sidebar-Fix.zip was not found in the repository root.'
-            exit 1
-          fi
           mkdir -p extracted
-          unzip -q "$ZIP_FILE" -d extracted
-          PROJECT_DIR="$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -printf '%h\n' | head -n 1)"
-          if [ -z "$PROJECT_DIR" ] || [ ! -f "$PROJECT_DIR/app/build.gradle" ]; then
-            echo 'A valid Android Gradle project was not found in the ZIP.'
-            find extracted -maxdepth 5 -type f | head -80
-            exit 1
-          fi
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Project directory: $PROJECT_DIR"
+          unzip -o CV.me-Android-v11-PDF-Sidebar-Fix.zip -d extracted
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Build Debug APK
-        shell: bash
+      - name: Build APK
         run: |
-          set -euo pipefail
-          cd "$PROJECT_DIR"
+          cd extracted/cvme
           gradle assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: CV-me-v10-sidebar-fix-debug-apk
-          path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
+          name: CV-me-v11-PDF-Fix
+          path: extracted/cvme/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
